@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import connectDB from './config/database.js';
 import authRoutes from './routes/authRoutes.js';
 
@@ -77,18 +78,36 @@ const startServer = async () => {
 ║   💾 MongoDB: Connected                    ║
 ╚════════════════════════════════════════════╝
       `);
+      console.log(`\n✅ Server is listening on http://localhost:${PORT}`);
+      console.log(`📌 Press Ctrl+C to stop\n`);
     });
 
-    // Keep server reference
+    server.on('error', (error) => {
+      console.error('❌ Server error:', error);
+      process.exit(1);
+    });
+
+    // Graceful shutdown
     process.on('SIGTERM', () => {
-      console.log('👋 SIGTERM signal received: closing HTTP server');
+      console.log('\n👋 SIGTERM signal received: closing HTTP server');
       server.close(() => {
         console.log('🔒 HTTP server closed');
+        mongoose.connection.close();
+        process.exit(0);
+      });
+    });
+
+    process.on('SIGINT', () => {
+      console.log('\n👋 SIGINT signal received: closing HTTP server');
+      server.close(() => {
+        console.log('🔒 HTTP server closed');
+        mongoose.connection.close();
         process.exit(0);
       });
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error.message);
+    console.error(error.stack);
     process.exit(1);
   }
 };
